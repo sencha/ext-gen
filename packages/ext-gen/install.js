@@ -54,5 +54,7 @@ ${classic}
 Run ${boldGreen('ext-gen --help')} to see all options
 `)
 
-// Self-delete so this runs only once (npm 12 compatibility — triggered lazily from ext-gen.js)
-fs.unlinkSync(__filename);
+// Show this only once (npm 12 compatibility — triggered lazily from ext-gen.js).
+// Leave a marker instead of deleting this file: deleting it modified tracked
+// files in a git checkout. If the install folder is read-only, just carry on.
+try { fs.writeFileSync(path.join(__dirname, '.welcome-shown'), new Date().toISOString() + '\n'); } catch (e) { /* ignore */ }

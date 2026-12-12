@@ -5,3 +5,6 @@ myapp//generatedFiles
 myapp//generatedFiles 
 /cordova 
 /node_modules
+
+# first-run marker written by install.js
+.welcome-shown

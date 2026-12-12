@@ -2,9 +2,9 @@
 //let run = require('./util').run
 
 // npm 12 compatibility: run install.js lazily on first CLI invocation instead of
-// as an npm lifecycle script. install.js self-deletes after running.
+// as an npm lifecycle script. install.js leaves a .welcome-shown marker so it runs once.
 { const _f = require('fs'), _p = require('path');
-  if (_f.existsSync(_p.join(__dirname, 'install.js'))) { require('./install.js'); } }
+  if (!_f.existsSync(_p.join(__dirname, '.welcome-shown')) && _f.existsSync(_p.join(__dirname, 'install.js'))) { require('./install.js'); } }
 
 const semver = require("semver")
 const npmScope = '@sencha'
@@ -521,81 +521,83 @@ function stepHomepageURL() {
   })
 }
 
+function tempTemplateDir() {
+  return path.join(os.tmpdir(), `ext-gen-template-${Date.now()}`);
+}
+
 async function gitClone(repoUrl, branch = false) {
-  const repoPath = `${os.tmpdir}/${new Date().getTime()}`;
+  const repoPath = tempTemplateDir();
   return new Promise((resolve, reject) => {
-    let args = [
-      'clone',
-      repoUrl.trim(),
-      repoPath
-    ];
-
+    let args = ['clone', '--depth', '1'];
     if (branch) {
-      args = [...args, "--branch", branch]
+      args = [...args, '--branch', branch]
     }
-    const appGen = spawn("git", args, {
-      stdio: ['pipe', 'pipe', 'inherit'],
-      shell: true
+    args = [...args, repoUrl.trim(), repoPath];
+    // No shell: the URL and branch are passed as plain arguments.
+    const appGen = spawn('git', args, { stdio: ['ignore', 'inherit', 'inherit'] });
+    appGen.on('error', reject);
+    appGen.on('close', code => {
+      if (code !== 0) { return reject(new Error(`git clone failed (exit code ${code})`)); }
+      resolve(repoPath);
     });
-
-    appGen.on("close", code => {
-      return resolve(repoPath);
-    })
-      .on("error", err => {
-        return reject(err);
-      });
   })
 }
 
 async function JSZipExtra(source, output) {
-  try {
-    var fileContent = fs.readFileSync(source),
-        jszipInstance = new JSZip(),
-        result = await jszipInstance.loadAsync(fileContent),
-        keys = Object.keys(result.files),
-        item;
-
-    for (let key of keys) {
-        item = result.files[key];
-
-        if (item.dir) {
-            fs.mkdirSync(path.join(output, item.name), { recursive: true });
-        } else {
-            if (!item.name.match(/__MACOSX/i)) {
-                fs.writeFileSync(path.join(output, item.name), Buffer.from(await item.async('arraybuffer')));
-            }
-        }
+  const root = path.resolve(output);
+  const zip = await new JSZip().loadAsync(fs.readFileSync(source));
+  for (const key of Object.keys(zip.files)) {
+    const item = zip.files[key];
+    if (/__MACOSX/i.test(item.name)) { continue; }
+    const target = path.resolve(root, item.name);
+    // Never write outside the extraction folder (zip-slip).
+    if (target !== root && !target.startsWith(root + path.sep)) {
+      throw new Error(`zip entry escapes the template folder: ${item.name}`);
     }
-  } catch (err) {
-      console.log('error', err);
+    if (item.dir) {
+      fs.mkdirSync(target, { recursive: true });
+    } else {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, Buffer.from(await item.async('arraybuffer')));
+    }
   }
 }
 
-async function zipClone(cdnUrl) {
-  const repoPath = `${os.tmpdir}/${new Date().getTime()}`;
-  const fileName = path.basename(cdnUrl).replace('.zip', '');
+function download(url, file) {
   return new Promise((resolve, reject) => {
-    if (cdnUrl.match(/https?/)) {
-      let file = fs.createWriteStream(repoPath + '.zip');
+    https.get(url, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        return download(new URL(res.headers.location, url).href, file).then(resolve, reject);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`download failed: HTTP ${res.statusCode} for ${url}`));
+      }
+      const out = fs.createWriteStream(file);
+      res.pipe(out);
+      out.on('finish', () => out.close(resolve));
+      out.on('error', reject);
+    }).on('error', reject);
+  });
+}
 
-      https.get(cdnUrl, res => {
-        res.pipe(file);
-
-        file.on('finish', function() {
-          file.close((() => {
-            console.log(`${app} template has been downloaded`);
-            JSZipExtra(repoPath + '.zip', repoPath);
-            fs.removeSync(repoPath + '.zip')
-            return resolve(repoPath + path.sep + fileName);
-          })());
-        });
-      });
-    } else {
-      console.log(`${app} template has been loaded`);
-      JSZipExtra(cdnUrl, repoPath);
-      return resolve(repoPath + path.sep + fileName);
+async function zipClone(cdnUrl) {
+  const repoPath = tempTemplateDir();
+  const fileName = path.basename(cdnUrl).replace('.zip', '');
+  if (/^https?:/.test(cdnUrl)) {
+    await download(cdnUrl, repoPath + '.zip');
+    console.log(`${app} template has been downloaded`);
+    try {
+      await JSZipExtra(repoPath + '.zip', repoPath);
+    } finally {
+      fs.removeSync(repoPath + '.zip');
     }
-  })
+  } else {
+    await JSZipExtra(cdnUrl, repoPath);
+    console.log(`${app} template has been loaded`);
+  }
+  return repoPath + path.sep + fileName;
 }
 
 async function stepGo() {
@@ -603,20 +605,26 @@ async function stepGo() {
   displayDefaults();
   let repo, zip;
 
-  if (cmdLine.zip) {
-    zip = await zipClone(cmdLine.zip);
-    answers["templateFolderName"] = zip;
-    answers['useDefaults'] = true
-    answers["templateType"] = "type a folder name"
-    answers["template"] = "folder"
-  }
+  try {
+    if (cmdLine.zip) {
+      zip = await zipClone(cmdLine.zip);
+      answers["templateFolderName"] = zip;
+      answers['useDefaults'] = true
+      answers["templateType"] = "type a folder name"
+      answers["template"] = "folder"
+    }
 
-  if (cmdLine.repo) {
-    repo = await gitClone(cmdLine.repo, cmdLine.branch);
-    answers["templateFolderName"] = repo;
-    answers['useDefaults'] = true
-    answers["templateType"] = "type a folder name"
-    answers["template"] = "folder"
+    if (cmdLine.repo) {
+      repo = await gitClone(cmdLine.repo, cmdLine.branch);
+      answers["templateFolderName"] = repo;
+      answers['useDefaults'] = true
+      answers["templateType"] = "type a folder name"
+      answers["template"] = "folder"
+    }
+  }
+  catch (e) {
+    console.log(`${app} ${boldRed('[ERR]')} could not get the template: ${e.message}`)
+    return
   }
 
   if (answers['template'] == null) {
@@ -813,7 +821,6 @@ async function stepCreate() {
   answers['bugsURL'] = config.bugsURL
   answers['homepageURL'] = config.homepageURL
 
-  console.dir(answers)
 }
 
 function displayDefaults() {

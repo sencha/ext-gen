@@ -199,7 +199,9 @@ module.exports = generateApp
 					var filename = small.substr(0, small.length - (7+1))
           var theNonTplPath = ApplicationDir + '/' + filename
           //console.log('theNonTplPath: ' + theNonTplPath)
-					fs.createReadStream(all).pipe(fs.createWriteStream(theNonTplPath));
+					// Synchronous copy: the old unawaited stream pipe could still be writing
+					// (e.g. images) when "Your Ext JS project is ready" was printed.
+					fs.copyFileSync(all, theNonTplPath);
 				}
 			}
 		})
