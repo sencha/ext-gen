@@ -50,11 +50,10 @@
     "@sencha/ext-webpack-plugin": "~8.1.0",
     "cross-env": "^5.2.0",
     "portfinder": "^1.0.21",
-    "rimraf": "^3.0.2",
+    "rimraf": "^6.1.4",
     "webpack": "^5.112.1",
     "webpack-cli": "^6.0.1",
     "webpack-dev-server": "^5.2.7",
-    "@babel/cli": "^7.5.5",
     "@babel/core": "^7.5.5",
     "@babel/plugin-proposal-object-rest-spread": "^7.5.5",
     "@babel/plugin-transform-async-to-generator": "^7.5.0",
@@ -65,12 +64,17 @@
     "lodash.find": "^4.6.0",
     "replace": "^1.1.1"
   },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "overrides": {
     "cross-spawn": "^7.0.6",
     "replace": {
       "minimatch": "^3.1.5"
     },
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "websocket-driver": "^0.8.3",
+    "css-what": "^8.1.0"
   },
   "allowScripts": {
     "core-js": false,
