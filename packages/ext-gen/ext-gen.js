@@ -84,7 +84,8 @@ const optionDefinitions = [
   { name: 'classictheme', alias: 'c', type: String },
   { name: 'zip', alias: 'z', type: String },
   { name: 'repo', alias: 'r', type: String },
-  { name: 'branch', alias: 'b', type: String }
+  { name: 'branch', alias: 'b', type: String },
+  { name: 'no-inspector', type: Boolean }
 ]
 
 var version = ''
@@ -699,6 +700,10 @@ async function stepCreate() {
     bugsURL: answers['bugsURL'],
     homepageURL: answers['homepageURL'],
     description: answers['description'],
+    // Ext Inspector in development builds (on unless --no-inspector)
+    inspector: cmdLine['no-inspector'] !== true,
+    // Testing before @sencha/ext-inspector is published: EXT_INSPECTOR_SPEC=file:/path/to.tgz
+    inspectorSpec: process.env.EXT_INSPECTOR_SPEC || null,
   }
   var file = nodeDir + '/templates/package.json.tpl.default'
   var content = fs.readFileSync(file).toString()
@@ -876,7 +881,8 @@ movetolatest       moves an older version ext-gen project to the latest version
 -t --template      name for Ext JS template used for generate
 -m --moderntheme   theme name for Ext JS modern toolkit
 -n --name          name for Ext JS generated app
--v --verbose       verbose npm messages (for problems only)`
+-v --verbose       verbose npm messages (for problems only)
+--no-inspector     do not add the Ext Inspector to development builds`
   }
   else {
     classic = `${boldGreen('Classic Templates:')}
@@ -899,7 +905,8 @@ movetolatest       moves an older version ext-gen project to the latest version
     -m --moderntheme   theme name for Ext JS modern toolkit
     -n --name          name for Ext JS generated app
     -f --folder        folder name for Ext JS application (not implemented yet)
-    -v --verbose       verbose npm messages (for problems only)`
+    -v --verbose       verbose npm messages (for problems only)
+    --no-inspector     do not add the Ext Inspector to development builds`
   }
 
   var message = `${boldGreen('Quick Start:')} ext-gen -a

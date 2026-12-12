@@ -3,6 +3,7 @@
 
 * OTOOLS-122 - ExtGen Support for NPM 12
 * OTOOLS-115 - Sencha ExtGen and Cmd uses library with known vulnerabilities
+* Ext Inspector (new `@sencha/ext-inspector` package): in-page inspector and Chrome DevTools panel for generated apps (development builds only; `--no-inspector` to opt out)
 
 ## v8.0.0
 

@@ -2,6 +2,10 @@ const path = require('path');
 const ExtWebpackPlugin = require('@sencha/ext-webpack-plugin');
 const portfinder = require('portfinder');
 
+function isInstalled(name) {
+  try { require.resolve(name); return true } catch (e) { return false }
+}
+
 module.exports = async function (env) {
   
   // Utility function for retrieving environment variables
@@ -30,6 +34,7 @@ module.exports = async function (env) {
   var watch         = get('watch',         'yes')
   var verbose       = get('verbose',       'no')
   var cmdopts       = get('cmdopts',     [])
+  var inspector     = get('inspector',   'no')
   var isProd      = false
   
   if (environment === 'production' ||
@@ -42,6 +47,15 @@ module.exports = async function (env) {
     browser = 'no'
     watch = 'no'
     isProd = true
+  }
+
+  // Ext Inspector (development only): an extra entry that adds the in-page inspector
+  // (Ctrl+Shift+E) and a dev-server endpoint that opens source files in your editor.
+  // The npm "dev" scripts pass --env inspector=yes; production and testing builds never include it.
+  // To turn it off: remove that flag (or the @sencha/ext-inspector devDependency).
+  var useInspector = inspector === 'yes' && !isProd && isInstalled('@sencha/ext-inspector')
+  if (inspector === 'yes' && !isProd && !useInspector) {
+    console.log('@sencha/ext-inspector is not installed; starting without the inspector')
   }
 
   // The build.xml Sencha Cmd plugin uses a regex to locate the webpack bundle for use in app.json to be included in 
@@ -76,7 +90,7 @@ module.exports = async function (env) {
       mode: environment,
       devtool: (environment === 'development') ? 'inline-source-map' : false,
       context: path.join(__dirname, contextFolder),
-      entry: entryFile,
+      entry: useInspector ? [entryFile, '@sencha/ext-inspector'] : entryFile,
       output: {
         path: path.join(__dirname, outputFolder),
         filename: bundleFormat
@@ -91,6 +105,9 @@ module.exports = async function (env) {
       optimization: { emitOnErrors: false },
       node: false,
       devServer: {
+        setupMiddlewares: (middlewares) => useInspector
+          ? require('@sencha/ext-inspector/server').install(middlewares, { root: __dirname })
+          : middlewares,
         liveReload: !isProd,
         historyApiFallback: !isProd,
         host: host,

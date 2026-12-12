@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Ext JS Inspector",
+  "version": "8.1.0",
+  "description": "Inspect Ext JS components, view models, stores and events in apps built with the Ext Inspector (ext-gen development builds).",
+  "minimum_chrome_version": "110",
+  "devtools_page": "devtools.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

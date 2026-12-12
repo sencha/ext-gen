@@ -18,8 +18,8 @@
   "scripts": {
     "start": "npm run dev:desktop",
     "clean": "rimraf build",
-    "dev:desktop": "webpack-dev-server --env profile=desktop --env browser=yes --env verbose=no",
-    "dev:phone": "webpack-dev-server --env profile=phone --env browser=yes --env verbose=no",
+    "dev:desktop": "webpack-dev-server --env profile=desktop --env browser=yes --env verbose=no{[values.inspector === false ? "" : " --env inspector=yes"]}",
+    "dev:phone": "webpack-dev-server --env profile=phone --env browser=yes --env verbose=no{[values.inspector === false ? "" : " --env inspector=yes"]}",
     "build:desktop": "npm run clean && cross-env webpack --env profile=desktop --env environment=production --env treeshake=yes",
     "build:phone": "npm run clean && cross-env webpack --env profile=phone --env environment=production --env treeshake=yes",
     "testing:desktop": "npm run clean && cross-env webpack --env profile=desktop --env treeshake=yes --env cmdopts=--testing",
@@ -31,7 +31,7 @@
   "scripts": {
     "start": "npm run dev",
     "clean": "rimraf build",
-    "dev": "webpack-dev-server --env profile=desktop --env browser=yes --env verbose=no",
+    "dev": "webpack-dev-server --env profile=desktop --env browser=yes --env verbose=no{[values.inspector === false ? "" : " --env inspector=yes"]}",
     "build": "npm run clean && cross-env webpack --env profile=desktop --env environment=production --env treeshake=yes",
     "build:testing": "npm run clean && cross-env webpack --env profile=desktop --env treeshake=yes --env cmdopts=--testing",
     "postinstall": "npm prune"
@@ -47,7 +47,7 @@
     "@sencha/ext": "~8.1.0"
   },
   "devDependencies": {
-    "@sencha/ext-webpack-plugin": "~8.1.0",
+    "@sencha/ext-webpack-plugin": "~8.1.0",{[values.inspector === false ? "" : "\n    \"@sencha/ext-inspector\": " + JSON.stringify(values.inspectorSpec || "~8.1.0") + ","]}
     "cross-env": "^5.2.0",
     "portfinder": "^1.0.21",
     "rimraf": "^3.0.2",

@@ -28,6 +28,9 @@ cd ./my-app
 npm start
 ```
 
+### Inspect your running app
+Development builds (`npm start`) include the **Ext Inspector**: press `Ctrl+Shift+E` (or click **⚙ Ext**) to browse the component tree, configs, view models, stores and events, edit values live, and open source files in your editor. It is never included in production or testing builds. Use `ext-gen app MyApp --no-inspector` to leave it out. See [@sencha/ext-inspector](https://github.com/sencha/ext-gen/tree/master/packages/ext-inspector).
+
 ### Options
 ```
 ext-gen --help

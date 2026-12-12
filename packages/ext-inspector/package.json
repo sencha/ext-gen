@@ -1,0 +1,42 @@
+{
+  "name": "@sencha/ext-inspector",
+  "version": "8.1.0",
+  "description": "Development-time inspector for Ext JS applications (component tree, configs, data)",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./server": "./src/server/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "TESTING.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "build:extension": "node scripts/build-extension.js"
+  },
+  "keywords": [
+    "Ext JS",
+    "Sencha",
+    "devtools",
+    "inspector"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sencha/ext-gen.git"
+  },
+  "author": "Sencha, Inc.",
+  "license": "MIT",
+  "homepage": "https://github.com/sencha/ext-gen/tree/master/packages/ext-inspector",
+  "dependencies": {
+    "acorn": "^8.19.0",
+    "htm": "^3.1.1",
+    "launch-editor": "^2.14.2",
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
