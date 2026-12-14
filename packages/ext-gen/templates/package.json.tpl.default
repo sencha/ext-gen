@@ -68,7 +68,7 @@
     "node": ">=20.19.0"
   },
   "overrides": {
-    "cross-spawn": "^7.0.6",
+    "cross-spawn": "^7.1.1",
     "replace": {
       "minimatch": "^3.1.5"
     },
